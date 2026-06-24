@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Loading...</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+
+    body{
+      font-family:'Segoe UI',system-ui,sans-serif;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      background:#0a0014;
+    }
+
+    /* ══ VIDEO BG ══ */
+    .vbg{position:fixed;inset:0;z-index:0;}
+    .vbg video{width:100%;height:100%;object-fit:cover;object-position:center;}
+    .vbg::after{
+      content:'';position:absolute;inset:0;
+      background:rgba(4,0,14,0.82);
+    }
+
+    /* ══ LOADING BOX ══ */
+    .box{
+      position:relative;z-index:1;
+      display:flex;flex-direction:column;
+      align-items:center;
+      width:340px;
+    }
+
+    /* ── Emoji strip ── */
+    .emoji-strip{
+      display:flex;gap:14px;margin-bottom:32px;
+      animation:slideDown .7s ease;
+    }
+    @keyframes slideDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+
+    .estep{
+      width:52px;height:52px;border-radius:16px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:24px;
+      background:rgba(255,255,255,0.05);
+      border:2px solid rgba(255,255,255,0.08);
+      transition:background .4s,border-color .4s,transform .3s,box-shadow .3s;
+    }
+    .estep.done{
+      background:rgba(168,85,247,0.2);
+      border-color:rgba(168,85,247,0.55);
+      transform:scale(1.1);
+      box-shadow:0 0 18px rgba(168,85,247,0.45);
+    }
+    .estep.active{
+      background:rgba(236,72,153,0.25);
+      border-color:rgba(236,72,153,0.75);
+      transform:scale(1.22);
+      box-shadow:0 0 26px rgba(236,72,153,0.7);
+      animation:pulseBox .8s ease infinite alternate;
+    }
+    @keyframes pulseBox{
+      from{box-shadow:0 0 16px rgba(236,72,153,0.5);}
+      to  {box-shadow:0 0 32px rgba(236,72,153,0.9);}
+    }
+
+    /* ── Angka persen ── */
+    .pct-wrap{display:flex;align-items:baseline;justify-content:center;gap:4px;margin-bottom:10px;}
+    .pct-num{
+      font-size:96px;font-weight:900;line-height:1;
+      font-variant-numeric:tabular-nums;
+      background:linear-gradient(135deg,#c084fc,#f472b6,#38bdf8);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      filter:drop-shadow(0 0 22px rgba(192,132,252,0.55));
+      min-width:220px;text-align:right;
+    }
+    .pct-sign{
+      font-size:48px;font-weight:900;padding-bottom:8px;
+      background:linear-gradient(135deg,#c084fc,#f472b6);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+
+    /* ── Label status ── */
+    .load-label{
+      font-size:15px;font-weight:500;
+      color:rgba(255,255,255,0.52);
+      letter-spacing:.4px;
+      margin-bottom:24px;
+      min-height:24px;
+    }
+    .lbl-emoji{margin-right:7px;}
+    .dot{display:inline-block;animation:blink 1.4s infinite;}
+    .dot:nth-child(2){animation-delay:.2s}
+    .dot:nth-child(3){animation-delay:.4s}
+    @keyframes blink{0%,80%,100%{opacity:0}40%{opacity:1}}
+
+    /* ── Bar ── */
+    .bar-track{
+      width:320px;height:10px;
+      background:rgba(255,255,255,0.07);
+      border-radius:99px;overflow:visible;
+      position:relative;margin-bottom:14px;
+    }
+    .bar-fill{
+      height:100%;width:0%;border-radius:99px;
+      transition:width .07s linear;position:relative;
+      background:linear-gradient(90deg,#7c3aed,#a855f7,#ec4899,#f472b6,#38bdf8);
+      background-size:300% 100%;
+      animation:shimmer 2.5s linear infinite;
+    }
+    @keyframes shimmer{0%{background-position:0% 0%}100%{background-position:300% 0%}}
+    .bar-fill::after{
+      content:'';position:absolute;right:-2px;top:50%;transform:translateY(-50%);
+      width:20px;height:20px;border-radius:50%;
+      background:#f0abfc;
+      box-shadow:0 0 22px 9px rgba(240,171,252,0.65);
+    }
+
+    /* ── Color dots ── */
+    .cdots{display:flex;gap:8px;margin-bottom:0;}
+    .cdot{
+      height:5px;border-radius:99px;flex:1;
+      background:rgba(255,255,255,0.07);
+      transition:background .4s,box-shadow .4s;
+    }
+    .cdot.c0{background:#a855f7;box-shadow:0 0 10px rgba(168,85,247,.8);}
+    .cdot.c1{background:#ec4899;box-shadow:0 0 10px rgba(236,72,153,.8);}
+    .cdot.c2{background:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.8);}
+    .cdot.c3{background:#34d399;box-shadow:0 0 10px rgba(52,211,153,.8);}
+    .cdot.c4{background:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.8);}
+
+    /* ══ DONE STATE ══ */
+    #doneState{
+      display:none;flex-direction:column;align-items:center;
+      animation:popIn .55s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes popIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+
+    .done-emoji{font-size:72px;margin-bottom:14px;animation:bounce .7s ease infinite alternate;}
+    @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+
+    .done-title{
+      font-size:30px;font-weight:800;margin-bottom:8px;
+      background:linear-gradient(135deg,#34d399,#38bdf8,#a855f7);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+    .done-sub{font-size:14px;color:rgba(255,255,255,.38);margin-bottom:26px;}
+
+    .badges{display:flex;gap:10px;margin-bottom:26px;}
+    .badge{
+      padding:7px 16px;border-radius:99px;font-size:12px;font-weight:600;
+      display:flex;align-items:center;gap:5px;
+    }
+    .bg{background:rgba(52,211,153,0.15);border:1px solid rgba(52,211,153,.4);color:#34d399;}
+    .bb{background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,.4);color:#38bdf8;}
+    .bp{background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,.4);color:#c084fc;}
+
+    .redir-outer{
+      width:260px;height:4px;
+      background:rgba(255,255,255,.07);
+      border-radius:99px;overflow:hidden;margin-bottom:10px;
+    }
+    .redir-inner{
+      height:100%;width:0%;
+      background:linear-gradient(90deg,#a855f7,#ec4899,#34d399);
+      border-radius:99px;
+    }
+    .redir-lbl{font-size:12px;color:rgba(255,255,255,.22);letter-spacing:.4px;}
+  </style>
+</head>
+<body>
+
+  <!-- VIDEO BG -->
+  <div class="vbg">
+    <video autoplay muted loop playsinline>
+      <source src="anime.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <!-- LOADING CONTENT -->
+  <div class="box">
+
+    <!-- LOADING STATE -->
+    <div id="loadState">
+
+      <div class="emoji-strip">
+        <div class="estep active" id="es0">🔐</div>
+        <div class="estep" id="es1">🛡️</div>
+        <div class="estep" id="es2">👤</div>
+        <div class="estep" id="es3">⚡</div>
+        <div class="estep" id="es4">🚀</div>
+      </div>
+
+      <div class="pct-wrap">
+        <span class="pct-num" id="pctNum">0</span>
+        <span class="pct-sign">%</span>
+      </div>
+
+      <div class="load-label" id="loadLabel">
+        <span class="lbl-emoji">🔐</span>Memuat halaman<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+      </div>
+
+      <div class="bar-track">
+        <div class="bar-fill" id="barFill"></div>
+      </div>
+
+      <div class="cdots">
+        <div class="cdot" id="cd0"></div>
+        <div class="cdot" id="cd1"></div>
+        <div class="cdot" id="cd2"></div>
+        <div class="cdot" id="cd3"></div>
+        <div class="cdot" id="cd4"></div>
+      </div>
+
+    </div>
+
+    <!-- DONE STATE -->
+    <div id="doneState">
+      <div class="done-emoji">🎉</div>
+      <p class="done-title">Selesai!</p>
+      <p class="done-sub">Halaman siap digunakan 🌟</p>
+      <div class="badges">
+        <div class="badge bg">✅ Sukses</div>
+        <div class="badge bb">🔓 Aman</div>
+        <div class="badge bp">⚡ Cepat</div>
+      </div>
+      <div class="redir-outer">
+        <div class="redir-inner" id="redirBar"></div>
+      </div>
+      <p class="redir-lbl">Mengalihkan ke halaman utama...</p>
+    </div>
+
+  </div>
+
+  <script>
+    /* ════════════════
+       KONFIGURASI
+    ════════════════ */
+    const CFG = {
+      redirectTo:   'awalan.html', // ← ganti URL tujuan
+      duration:      8000,        // ← durasi loading (ms)
+      redirectDelay: 5000,        // ← jeda sebelum pindah (ms)
+      steps:[
+        {at:0,  label:'Memuat halaman',      emoji:'🔐', color:'c0'},
+        {at:22, label:'Menyiapkan aset',     emoji:'🛡️', color:'c1'},
+        {at:45, label:'Memproses data',      emoji:'👤', color:'c2'},
+        {at:68, label:'Hampir siap',         emoji:'⚡', color:'c3'},
+        {at:88, label:'GASSSS POLLL',     emoji:'🚀', color:'c4'},
+      ]
+    };
+
+    function ease(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
+
+    function getIdx(pct){
+      let i=0; CFG.steps.forEach((s,j)=>{ if(pct>=s.at) i=j; }); return i;
+    }
+
+    function updateEmoji(active){
+      CFG.steps.forEach((_,i)=>{
+        const el=document.getElementById('es'+i);
+        el.className='estep';
+        if(i<active)        el.classList.add('done');
+        else if(i===active) el.classList.add('active');
+      });
+    }
+
+    function updateDots(active){
+      for(let i=0;i<5;i++){
+        const el=document.getElementById('cd'+i);
+        el.className='cdot';
+        if(i<=active) el.classList.add(CFG.steps[i].color);
+      }
+    }
+
+    let startTime=null;
+    function tick(ts){
+      if(!startTime) startTime=ts;
+      const pct=Math.round(ease(Math.min((ts-startTime)/CFG.duration,1))*100);
+
+      document.getElementById('barFill').style.width=pct+'%';
+      document.getElementById('pctNum').textContent=pct;
+
+      const si=getIdx(pct), stp=CFG.steps[si];
+      document.getElementById('loadLabel').innerHTML=
+        `<span class="lbl-emoji">${stp.emoji}</span>${stp.label}`+
+        '<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>';
+      updateEmoji(si);
+      updateDots(si);
+
+      if(pct<100){
+        requestAnimationFrame(tick);
+      } else {
+        document.getElementById('barFill').style.width='100%';
+        document.getElementById('pctNum').textContent='100';
+        updateEmoji(CFG.steps.length);
+        updateDots(4);
+        setTimeout(showDone,350);
+      }
+    }
+
+    function showDone(){
+      document.getElementById('loadState').style.display='none';
+      document.getElementById('doneState').style.display='flex';
+      const rb=document.getElementById('redirBar');
+      rb.style.transition=`width ${CFG.redirectDelay}ms linear`;
+      setTimeout(()=>{ rb.style.width='100%'; },50);
+      setTimeout(()=>{ window.location.href=CFG.redirectTo; },CFG.redirectDelay);
+    }
+
+    // Mulai otomatis saat halaman dibuka
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

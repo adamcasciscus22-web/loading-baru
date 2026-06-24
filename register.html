@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Form in HTML and CSS | Codehal</title>
+    <link rel="stylesheet" href="style.css">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+</head>
+
+<body>
+
+    <div class="wrapper">
+        <form action="">
+            <h1>Register</h1><br>
+            <div class="input-box">
+                <input type="username" id="username" placeholder="username" />
+                <i class='bx bxs-user'></i>
+            </div>
+            <div class="input-box">
+                <input type="email" id="email" placeholder="email" />
+                <i class='bx bxs-user'></i>
+            </div>
+            <div class="input-box">
+                <input type="password" id="password" placeholder="Password" />
+                <i class='bx bxs-lock-alt'></i>
+            </div>
+            <div class="remember-forgot">
+                <label><input type="checkbox"> Remember me</label>
+                <a href="#">Forgot password?</a>
+            </div>
+            
+            <button type="button" class="btn" id="btnLogin" onclick="cekRegister()">Register</button>
+
+            <div class="register-link">
+                <p>Already have an account? <a href="index.html">Login</a></p>
+            </div>
+        </form>
+    </div>
+    <div class="video-container">
+        <video autoplay muted loop>
+            <source src="anime.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <script>
+    function cekRegister() {
+        const username = document.getElementById('username').value;
+        const  email = document.getElementById('email').value;
+        const  password = document.getElementById('password').value;
+
+        if (username === '') {
+            alert('Username harus diisi!');
+            return;
+        }
+
+        if (email === '') {
+            alert('Email harus diisi terlebih dahulu');
+            return;
+        }
+
+        if (!email.includes('@') || !email.includes('.')) {
+            alert('Format email tidak valid kak! contoh: nama@gmail.com');
+            return;
+        }
+
+        if(password === ''){
+            alert('password harus diisi terlebih dahulu');
+            return;
+        }
+
+        if (password.length < 4) {
+            alert('Minimal password 4 karakter');
+            return;
+        }
+        
+        window.location.href = 'index.html';
+    }
+   </script>
+</body>
+
+</html>
